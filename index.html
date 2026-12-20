@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Zansaya | Portfolio</title>
+<title>Your Name | Portfolio</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -306,30 +306,64 @@ button {
     margin-top: 20px;
 }
 
-.thumbs button {
+.thumb-btn {
+    position: relative;
     border: 0;
     padding: 0;
     background: #e1edf7;
     overflow: hidden;
+    border-radius: 4px;
+    aspect-ratio: 16 / 10;
 }
 
-.thumbs img {
+.thumb-btn img {
     width: 100%;
-    height: 200px;
-    object-fit: contain;
-    transition: 0.3s;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s;
 }
 
-.thumbs img:hover {
+.thumb-btn:hover img {
     transform: scale(1.04);
 }
 
-#large {
+.media-badge {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    background: rgba(20, 35, 55, 0.82);
+    color: #ffffff;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+}
+
+.stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-height: 65vh;
+    margin: 20px auto;
+}
+
+.stage img,
+.stage video {
     display: block;
     max-width: 100%;
     max-height: 65vh;
-    margin: 20px auto;
-    object-fit: contain;
+    border-radius: 4px;
+    background: #0e1924;
+}
+
+.stage iframe {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    max-height: 65vh;
+    border: 0;
+    border-radius: 4px;
+    background: #0e1924;
 }
 
 .controls {
@@ -368,10 +402,6 @@ button {
     .thumbs {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-
-    .thumbs img {
-        height: 130px;
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -402,7 +432,7 @@ button {
 <main>
     <div class="hero">
         <div class="subtitle">Welcome to my portfolio</div>
-        <h1>Zhansaya</h1>
+        <h1>YOUR NAME</h1>
         <p>2D Artist &amp; Concept Artist</p>
         <p>Environment · Characters · Illustration</p>
         <a class="button" href="#works">Explore my projects ↓</a>
@@ -418,7 +448,7 @@ button {
         <div class="subtitle">About / 02</div>
         <h2 class="section-title">About me</h2>
         <p>
-            Hi! I'm Zhansaya, a 2D artist focused on concept art,
+            Hi! I'm Your Name, a 2D artist focused on concept art,
             environment design, character development, and visual storytelling.
         </p>
     </section>
@@ -434,7 +464,7 @@ button {
 </main>
 
 <footer>
-    © 2026 Zhansaya
+    © 2026 Your Name
 </footer>
 
 <dialog id="modal" aria-labelledby="category">
@@ -446,8 +476,8 @@ button {
     <div class="thumbs" id="thumbs"></div>
 
     <div id="viewer" hidden>
-        <button class="control" id="back">← All images</button>
-        <img id="large" alt="Selected artwork">
+        <button class="control" id="back">← All items</button>
+        <div class="stage" id="stage"></div>
         <div class="controls">
             <button class="control" id="prev">←</button>
             <span id="count"></span>
@@ -459,29 +489,28 @@ button {
 <script>
 const projects = [
     {
-        title: "Illustrations",
-        description: "Environment design · Backgrounds · Color grading",
-        images: [
-            "images/Illustrations/image1.webp",
-            "images/Illustrations/image2.webp",
-            "images/Illustrations/image3.webp",
-            "images/Illustrations/image4.webp",
-            "images/Illustrations/image5.webp"
+        title: "PROJECT ONE",
+        description: "Environment design · Breakdown reel",
+        items: [
+            "images/project-1/01.webp",
+            "images/project-1/02.webp",
+            {
+                type: "video",
+                src: "videos/project-1-breakdown.mp4",
+                poster: "images/project-1/01.webp"
+            }
         ]
     },
     {
-        title: "PROJECT TWO",
-        description: "Concept art · Visual development",
-        images: [
-            "images/project-2/01.webp",
-            "images/project-2/02.webp"
-        ]
-    },
-    {
-        title: "CHARACTER DESIGN",
-        description: "Characters · Costumes · Stylization",
-        images: [
-            "images/characters/01.webp"
+        title: "ANIMATION & SHOWREEL",
+        description: "Motion · Compositing",
+        items: [
+            {
+                type: "embed",
+                src: "https://www.youtube.com/embed/dQw4w9WgXcQ",
+                poster: "images/showreel-cover.webp"
+            },
+            "images/showreel/01.webp"
         ]
     }
 ];
@@ -492,24 +521,53 @@ const modal = $("modal");
 let current = [];
 let index = 0;
 
-function imagePath(file) {
+function mediaPath(file) {
+    if (!file) return "";
+    if (/^https?:\/\//i.test(file)) return file;
     return file
         .split("/")
         .map(segment => encodeURIComponent(segment))
         .join("/");
 }
 
-function createImage(file, alt) {
+function normalizeItem(item) {
+    if (typeof item === "string") {
+        return { type: "image", src: item };
+    }
+    return {
+        type: item.type || "image",
+        src: item.src,
+        poster: item.poster || ""
+    };
+}
+
+function createThumbImage(item, alt) {
     const img = document.createElement("img");
-    img.src = imagePath(file);
+    const src = item.type === "image" ? item.src : (item.poster || "");
+    if (src) {
+        img.src = mediaPath(src);
+    }
     img.alt = alt;
     img.loading = "lazy";
     img.decoding = "async";
     return img;
 }
 
+function stopActiveMedia() {
+    const stage = $("stage");
+    stage.querySelectorAll("video").forEach(v => {
+        v.pause();
+        v.removeAttribute("src");
+        v.load();
+    });
+    stage.replaceChildren();
+}
+
 projects.forEach(project => {
-    if (!project.images || project.images.length === 0) return;
+    const rawItems = project.items || project.images || [];
+    if (!rawItems.length) return;
+
+    const first = normalizeItem(rawItems[0]);
 
     const card = document.createElement("article");
     card.className = "project";
@@ -517,7 +575,7 @@ projects.forEach(project => {
     const cover = document.createElement("button");
     cover.className = "cover";
     cover.setAttribute("aria-label", "Open " + project.title);
-    cover.appendChild(createImage(project.images[0], project.title));
+    cover.appendChild(createThumbImage(first, project.title));
     cover.onclick = () => openProject(project);
 
     const title = document.createElement("h3");
@@ -531,15 +589,26 @@ projects.forEach(project => {
 });
 
 function openProject(project) {
-    current = project.images;
+    const rawItems = project.items || project.images || [];
+    current = rawItems.map(normalizeItem);
 
+    stopActiveMedia();
     $("category").textContent = project.title;
     $("thumbs").replaceChildren();
 
-    current.forEach((file, i) => {
+    current.forEach((item, i) => {
         const button = document.createElement("button");
-        button.appendChild(createImage(file, project.title + " " + (i + 1)));
-        button.onclick = () => showImage(i);
+        button.className = "thumb-btn";
+        button.appendChild(createThumbImage(item, project.title + " " + (i + 1)));
+
+        if (item.type === "video" || item.type === "embed") {
+            const badge = document.createElement("span");
+            badge.className = "media-badge";
+            badge.textContent = item.type === "embed" ? "▶ EMBED" : "▶ VIDEO";
+            button.appendChild(badge);
+        }
+
+        button.onclick = () => showItem(i);
         $("thumbs").appendChild(button);
     });
 
@@ -549,36 +618,69 @@ function openProject(project) {
     modal.showModal();
 }
 
-function showImage(i) {
+function showItem(i) {
     index = (i + current.length) % current.length;
+    const item = current[index];
 
+    stopActiveMedia();
     $("thumbs").hidden = true;
     $("viewer").hidden = false;
 
-    $("large").src = imagePath(current[index]);
+    const stage = $("stage");
+
+    if (item.type === "video") {
+        const video = document.createElement("video");
+        video.src = mediaPath(item.src);
+        video.controls = true;
+        video.playsInline = true;
+        video.preload = "metadata";
+        if (item.poster) video.poster = mediaPath(item.poster);
+        stage.appendChild(video);
+    } else if (item.type === "embed") {
+        const iframe = document.createElement("iframe");
+        iframe.src = item.src;
+        iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+        iframe.allowFullscreen = true;
+        iframe.loading = "lazy";
+        stage.appendChild(iframe);
+    } else {
+        const img = document.createElement("img");
+        img.src = mediaPath(item.src);
+        img.alt = $("category").textContent + " " + (index + 1);
+        stage.appendChild(img);
+    }
+
     $("count").textContent = (index + 1) + " / " + current.length;
 }
 
-$("close").onclick = () => modal.close();
+function closeModal() {
+    stopActiveMedia();
+    modal.close();
+}
+
+$("close").onclick = closeModal;
 
 $("back").onclick = () => {
+    stopActiveMedia();
     $("viewer").hidden = true;
     $("thumbs").hidden = false;
 };
 
-$("prev").onclick = () => showImage(index - 1);
-$("next").onclick = () => showImage(index + 1);
+$("prev").onclick = () => showItem(index - 1);
+$("next").onclick = () => showItem(index + 1);
+
+modal.addEventListener("close", stopActiveMedia);
 
 modal.addEventListener("click", event => {
     if (event.target === modal) {
-        modal.close();
+        closeModal();
     }
 });
 
 modal.addEventListener("keydown", event => {
     if (!$("viewer").hidden) {
-        if (event.key === "ArrowLeft") showImage(index - 1);
-        if (event.key === "ArrowRight") showImage(index + 1);
+        if (event.key === "ArrowLeft") showItem(index - 1);
+        if (event.key === "ArrowRight") showItem(index + 1);
     }
 });
 
